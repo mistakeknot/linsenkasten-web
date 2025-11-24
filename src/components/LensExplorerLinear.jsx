@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
-import { useLenses, useFrames } from './useLenses';
+import { useLenses, useFrames, useLensContrasts } from './useLenses';
 import { useBackgroundLoader } from '../hooks/useBackgroundLoader';
 import debounce from 'lodash.debounce';
 import { generateDeepLink, generateEpisodeUrl } from '../utils/episodePostIds';
@@ -18,6 +18,8 @@ const LensExplorerLinear = () => {
   const [selectedFrames, setSelectedFrames] = useState([]); // for multi-select frame filtering
   const [selectedFrameDetails, setSelectedFrameDetails] = useState(null); // for expanded frame view
   const [selectedLens, setSelectedLens] = useState(null);
+  // Fetch contrasts for selected lens
+  const { contrasts: lensContrasts, loading: contrastsLoading } = useLensContrasts(selectedLens?.id);
   const [viewType, setViewType] = useState('grid'); // 'grid', 'table', or 'graph'
   const [displayedItems, setDisplayedItems] = useState(30);
   const [activeTab, setActiveTab] = useState('lenses'); // 'lenses', 'frames', or 'tags'
@@ -1519,6 +1521,45 @@ const LensExplorerLinear = () => {
                       ) : null;
                     })}
                   </div>
+                </section>
+              )}
+
+              {/* Dialectic Contrasts Section */}
+              {(lensContrasts.length > 0 || contrastsLoading) && (
+                <section className="modal-section contrasts-section">
+                  <h4>
+                    <span className="section-icon">⚖️</span>
+                    Dialectic Contrasts
+                  </h4>
+                  {contrastsLoading ? (
+                    <p className="loading-text">Loading contrasts...</p>
+                  ) : (
+                    <div className="contrasts-list">
+                      {lensContrasts.map((contrast, idx) => (
+                        <div
+                          key={idx}
+                          className="contrast-item clickable"
+                          onClick={() => {
+                            // Navigate to the contrasting lens
+                            const contrastLens = lenses.find(l => l.id === contrast.id);
+                            if (contrastLens) {
+                              navigate(`/lens/${contrast.id}`);
+                            }
+                          }}
+                        >
+                          <div className="contrast-header">
+                            <span className="contrast-arrow">↔</span>
+                            <span className="contrast-name">{contrast.name}</span>
+                            <span className="contrast-episode">Ep. {contrast.episode}</span>
+                          </div>
+                          <p className="contrast-definition">{contrast.definition?.slice(0, 150)}...</p>
+                          {contrast.insight && (
+                            <p className="contrast-insight">💡 {contrast.insight.slice(0, 200)}...</p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </section>
               )}
             </div>

@@ -206,6 +206,67 @@ export const useConcepts = () => {
   return { concepts, loading, error };
 };
 
+// Hook for lens contrasts (dialectic pairs)
+export const useLensContrasts = (lensId) => {
+  const [contrasts, setContrasts] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const fetchContrasts = async () => {
+      if (!lensId) {
+        setContrasts([]);
+        return;
+      }
+
+      setLoading(true);
+      setError(null);
+
+      try {
+        // First get the lens name from the ID
+        const lensResponse = await fetch(`${API_BASE_URL}/lenses/${lensId}`);
+        if (!lensResponse.ok) {
+          throw new Error('Lens not found');
+        }
+        const lensData = await lensResponse.json();
+        const lensName = lensData.lens?.name || lensData.lens?.lens_name;
+
+        if (!lensName) {
+          setContrasts([]);
+          setLoading(false);
+          return;
+        }
+
+        // Then fetch contrasts using lens name
+        const response = await fetch(`${API_BASE_URL}/creative/contrasts?lens=${encodeURIComponent(lensName)}`);
+
+        if (!response.ok) {
+          // No contrasts available is not an error
+          if (response.status === 404) {
+            setContrasts([]);
+            setLoading(false);
+            return;
+          }
+          throw new Error('Failed to fetch contrasts');
+        }
+
+        const data = await response.json();
+        setContrasts(data.contrasts || []);
+      } catch (err) {
+        console.error('Contrasts fetch error:', err);
+        setError(err.message);
+        setContrasts([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchContrasts();
+  }, [lensId]);
+
+  return { contrasts, loading, error };
+};
+
 // Hook for frames
 export const useFrames = () => {
   const [frames, setFrames] = useState([]);
